@@ -50,7 +50,7 @@ January 2026) while the team was still taking part (n = 818).
 | `survey_reliability.csv` | survey scale | Cronbach's alpha |
 | `hardware_tests.csv` | team that tested hardware | date and total cost |
 
-Behaviors are defined in `docs/behavior_definitions.md`.
+Behaviors are defined in `docs/behavior_definitions.md`. The questions from all four surveys are in `docs/survey_questions.md`.
 
 ## What can't be recomputed from this repository
 
