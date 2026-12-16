@@ -1,8 +1,8 @@
 """
-For each partitioned user CSV (see partition_conversations.py), sends each
+For each partitioned user CSV (see 01_partition_conversations.py), sends each
 conversation to an LLM and writes one JSON label file per conversation to
 llm_labels/data/json_labels/<model>/. This script only produces those JSON
-files — no CSV compilation happens here (see 03_compile_jsons.py for that).
+files — no CSV compilation happens here (see 03_compile_ai_fluency_labels.py for that).
 
 Each of the 11 AI-fluency behaviors is scored with its own separate LLM call
 rather than asking about all 11 at once — a single call judging 11 things
@@ -79,9 +79,8 @@ PROVIDER: str = ""
 MODEL_ID: str = ""
 call_llm = None  # provider_module.call_llm
 
-# --retry-failed: cached behaviors with "present": False are re-queried, since
-# that's the fallback a parse failure leaves — True labels are always genuine
-# and left untouched.
+# --retry-failed: cached behaviors marked error=True (a failed call) are
+# re-queried once — genuine labels, present or absent, are left untouched.
 RETRY_FAILED = False
 # --pids: restrict to specific PIDs.
 PIDS: set[int] | None = None
@@ -444,11 +443,9 @@ def _parse_args() -> argparse.Namespace:
         "--retry-failed",
         action="store_true",
         help=(
-            "Re-run cached behaviors that are present=False instead of trusting "
-            "the cache, since that's also the fallback a failed/unparseable "
-            "response leaves. Only the specific False-and-not-yet-retried "
-            "behaviors are re-queried and merged back in — already-True labels "
-            "are always left untouched."
+            "Re-run cached behaviors marked error=True (a failed or unparseable "
+            "response) that haven't been retried yet. Genuine labels, present or "
+            "absent, are left untouched."
         ),
     )
     parser.add_argument(

@@ -1,6 +1,7 @@
 """
 Figure 1: team overview. One row per team in final placement order: members' discipline (years of study), mean
-self-rated expertise at entry in nine engineering domains and their mean, AI-tools familiarity, and trust in AI.
+self-rated expertise at entry in nine engineering domains and their mean, AI-tools familiarity at entry, and trust in AI
+(averaged over the entry, weekly and exit surveys).
 Cells are colored on a yellow (1) - grey - green (4) scale.
 """
 
@@ -92,9 +93,16 @@ def draw_gradient(ax, y0, end_color):
     ax.add_collection(PatchCollection(rects, facecolors=colors, edgecolors="none", linewidths=0, zorder=1))
 
 
+def ai_trust() -> pd.Series:
+    """Team's trust in AI (1-5): mean of its entry-, exit- and weekly-survey averages (weekly is 1-7, rescaled)."""
+    t = pd.read_csv(rd.DATA / "ai_trust.csv").set_index("team_id")
+    return (t["entry_survey"] + t["exit_survey"] + (t["weekly_survey"] - 1) * 4 / 6 + 1) / 3
+
+
 def main():
     st.setup()
     df = rd.teams()
+    df["AI trust"] = df["team_id"].map(ai_trust())
     people = pd.read_csv(rd.DATA / "team_members.csv")
     keys = list(COLUMN_LABEL)
 

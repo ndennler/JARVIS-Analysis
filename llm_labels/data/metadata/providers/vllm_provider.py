@@ -1,7 +1,6 @@
 """
 Local vLLM server provider — see llm_labels/llm_serving/serve_qwen.py and
-llm_serving/README.md for the server side of this (a local Qwen3.5-35B-A3B
-instance, OpenAI-compatible endpoint).
+serve_gemma.py for the server side of this (OpenAI-compatible endpoint).
 
 Implements the same submit_batch(model_id, prompts, on_chunk) interface as
 anthropic_provider.py/openai_provider.py, but differently under the hood:
@@ -50,8 +49,7 @@ _ON_CHUNK_EVERY = 20
 # {present, message_numbers} shape, but it means the model is *structurally
 # incapable* of producing any other JSON shape while this is active (not
 # just unreliable at it — literally cannot). Callers with a different
-# response shape (06_discover_features.py, 07_process_discovered_features.py)
-# must set VLLM_RESPONSE_SCHEMA=none before importing this module, which
+# response shape must set VLLM_RESPONSE_SCHEMA=none before importing this module, which
 # switches to free-form JSON (no response_format sent at all) — the same
 # approach parley_provider.py already uses successfully: relying on the
 # prompt's own "respond only with JSON shaped like ..." instructions plus

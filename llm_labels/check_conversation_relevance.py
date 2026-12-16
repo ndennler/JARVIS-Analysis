@@ -3,7 +3,7 @@ Classifies every partitioned conversation (llm_labels/data/user_csvs/) as
 on-topic for the JARVIS Challenge or not, using the local Qwen3.5 model (see
 llm_labels/llm_serving/serve_qwen.py). Some conversations — especially ones
 started after January 30, 2026, the last day of the Challenge (see
-parameters.py's JARVIS_CHALLENGE_LAST_DAY) — turn out to be
+parameters.py's POST_CHALLENGE_DEADLINE, the day after) — turn out to be
 unrelated (other classes' homework, personal projects, unrelated general
 questions), and this flags those so they can be excluded downstream.
 
@@ -54,7 +54,7 @@ OUTPUT_CSV = Path(__file__).parent / "data" / "metadata" / "conversation_validit
 DEFAULT_MODEL = "Qwen/Qwen3.5-35B-A3B-GPTQ-Int4-thinking"
 BASE_URL = "http://localhost:8000/v1"
 
-MAX_CONV_TOKENS = 12_000  # kept well under the server's 32768 window, one call per conversation so no need to be as tight as 06_discover_features.py's 9000
+MAX_CONV_TOKENS = 12_000  # kept well under the server's 32768 window
 MAX_TOKENS_RESPONSE = 6000  # generous — thinking + a short JSON answer; content=None (budget exhausted) has bitten this pipeline before, even at 3000
 
 CSV_FIELDS = ["conversation_id", "is_valid", "topic"]

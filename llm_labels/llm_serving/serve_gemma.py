@@ -81,16 +81,8 @@ in general — could be this specific request shape, model, or vLLM version
 combination just doesn't trigger them. If output looks wrong after a vLLM
 version bump, these are still worth revisiting first.
 
-NOT yet tested: an actual llm_labels/*.py labeling run against this server
-(only hand-written curl/urllib smoke tests above) — verify with a small
---max-iterations/--pids-limited real run before trusting this for a full
-batch job, the same way serve_qwen.py's claimed vllm_provider.py
-verification was a real single-call-plus-batch test, not a launch check
-alone.
-
 PREREQUISITES this script checks for but does not install/download itself:
-  - vllm — same dedicated `vllm-serve` conda env as serve_qwen.py (see
-    llm_serving/README.md). Confirmed present and working (version 0.26.0)
+  - vllm — same dedicated `vllm-serve` conda env as serve_qwen.py. Confirmed present and working (version 0.26.0)
     in that env as of the verification run above.
   - AWQ kernel support for loading the quantized checkpoint — the separate
     `autoawq` pip package is NOT installed in the vllm-serve env as of
@@ -111,12 +103,7 @@ Usage:
     python3 serve_gemma.py --reserve-vram-gb 10 --dry-run
 
 Once running, the OpenAI-compatible endpoint is http://<host>:<port>/v1.
-data/metadata/providers/vllm_provider.py is the intended client — the raw
-single-call and 10-way concurrent smoke tests above used plain curl/urllib
-directly against the server, not vllm_provider.py itself, so that specific
-integration point (and a real llm_labels/*.py labeling call) is the one
-piece still worth a real run before trusting this for production batch
-labeling — see the "NOT yet tested" note above.
+data/metadata/providers/vllm_provider.py is the client.
 """
 
 import argparse

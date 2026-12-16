@@ -1,5 +1,5 @@
 """
-Compiles the per-conversation JSON label files a calculate_AI_fluency.py run
+Compiles the per-conversation JSON label files a 02_calculate_AI_fluency.py run
 produced for one model (llm_labels/data/json_labels/<model>/) into a single
 date-stamped CSV in llm_labels/data/outputs/. Safe to re-run — it always
 rebuilds from whatever JSON files are on disk right now.
@@ -25,14 +25,14 @@ BEHAVIORS: list[str] = list(BEHAVIOR_PROMPTS.keys())
 
 
 def _model_dir_name(model_id: str) -> str:
-    """Matches calculate_AI_fluency.py's flattening of "/"-containing model
+    """Matches 02_calculate_AI_fluency.py's flattening of "/"-containing model
     IDs (e.g. Parley's "google/gemini-3.5-flash") into a flat directory name."""
     return model_id.replace("/", "__")
 
 
 def build_conv_index() -> dict[tuple[int, str], pd.DataFrame]:
     """Return a dict mapping (user_id, conversation_id) -> that conversation's
-    rows, from every partitioned user CSV (see partition_conversations.py)."""
+    rows, from every partitioned user CSV (see 01_partition_conversations.py)."""
     index: dict[tuple[int, str], pd.DataFrame] = {}
     for csv_path in sorted(CSV_DIR.glob("user_*.csv")):
         df = pd.read_csv(csv_path)
@@ -81,7 +81,7 @@ def main():
     parser.add_argument(
         "--model",
         required=True,
-        help="Model ID whose JSON labels to compile, e.g. gpt-5.4-mini (same string passed to calculate_AI_fluency.py --model).",
+        help="Model ID whose JSON labels to compile, e.g. gpt-5.4-mini (same string passed to 02_calculate_AI_fluency.py --model).",
     )
     args = parser.parse_args()
 

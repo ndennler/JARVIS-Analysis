@@ -13,7 +13,7 @@ Each script in `code/` also runs on its own. `output/` holds the results of the 
 
 | Paper | Script | Data |
 |---|---|---|
-| Figure 1, team overview | `code/fig1.py` | `teams.csv`, `team_members.csv` |
+| Figure 1, team overview | `code/fig1.py` | `teams.csv`, `team_members.csv`, `ai_trust.csv` |
 | Figure 2, cumulative words (plot only) | `code/fig2.py` | `daily_words.csv` |
 | Figure 3, engine-architecture choices | `code/fig3.py` | `week1_architecture_messages.csv`, `week1_ai_recommendations.csv`, `generalists_compressor_timeline.csv` |
 | Figure 4, messages vs. weekly rating | `code/fig4.py` | `team_weeks.csv` |
@@ -34,7 +34,8 @@ January 2026) while the team was still taking part (n = 818).
 
 | File | One row per | Columns |
 |---|---|---|
-| `teams.csv` | team | final rank, survey respondents, mean self-rated expertise (1-5) per domain, their mean (`engineering_composite`), AI-tools familiarity, trust in AI |
+| `teams.csv` | team | final rank, survey respondents, mean self-rated expertise (1-5) per domain, their mean (`engineering_composite`), AI-tools familiarity |
+| `ai_trust.csv` | team | mean trust in AI and number of responses in the entry and exit surveys (the same question, 1-5) and the weekly survey (1-7). Figure 1 shows the mean of the three, with the weekly one rescaled to 1-5 |
 | `team_members.csv` | member | discipline and class year |
 | `team_weeks.csv` | team-week with a judge rating (19) | judges' mean rating (1-5), messages in conversations started that week, AI cost (USD) |
 | `daily_words.csv` | team-day | cumulative words written by the students |
@@ -53,10 +54,8 @@ Behaviors are defined in `docs/behavior_definitions.md`.
 
 ## What can't be recomputed from this repository
 
-- The raw chats and individual survey responses are not shared because they could identify participants. Team means and
-  Cronbach's alphas are therefore given as computed values.
-- Trust in AI (`teams.csv`) is the value printed in Figure 1; it could not be re-derived from the survey responses.
-- Figure 2's upper panel (design renders and test photographs) is artwork, not data, and is not included.
+- The raw chats and individual survey responses are not shared because they could identify participants, which is not supported by the IRB. Survey answers are therefore supplied only as team averages, and chats only as de-identified labels and counts, some of them per conversation or per message.
+- Figure 2's upper panel (design renders and test photographs) is not included in this repo.
 
 ## Labeling code
 
@@ -71,3 +70,10 @@ engineering behaviors). Most examples in the engineering prompts quoted students
 Figures use Palatino if it is installed, else a similar serif font. Team names use `code/fonts/P052SC-Roman.otf`, a
 small-caps derivative of URW P052 (AGPL with font exception). If Ghostscript is installed, it is used to clean up the
 PDFs' embedded fonts.
+
+## License
+
+- **Code:** [MIT License](LICENSE).
+- **Data** (everything in `data/`): [Creative Commons Attribution 4.0 International (CC BY 4.0)](data/LICENSE). You may
+  share and adapt the data if you give credit; please cite the paper.
+- **Font** in `code/fonts/`: keeps its own license (see above).

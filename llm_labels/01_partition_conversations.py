@@ -121,7 +121,7 @@ _MISSING_DESCRIPTION = "[description unavailable]"
 # tabular content like that can tokenize far less efficiently than prose
 # under a given model's real tokenizer. One such message measured ~16k
 # tokens under tiktoken's cl100k_base approximation (what 02_calculate_
-# AI_fluency.py/04_calculate_JARVIS_score.py/06_discover_features.py use to
+# AI_fluency.py/04_calculate_JARVIS_score.py use to
 # decide whether a conversation needs splitting before an API call) but
 # ~33k under Qwen's real tokenizer via the local vllm provider — enough on
 # its own, even fully isolated as a single-message prompt, to exceed that

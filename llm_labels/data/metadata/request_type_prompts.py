@@ -7,7 +7,7 @@ structure and is used the same way — one separate LLM call per category,
 asking whether a user request in that category appears anywhere in the
 conversation.
 
-REQUEST_TYPE_PROMPTS' 16 categories (edit this dict to add/remove/rename a
+REQUEST_TYPE_PROMPTS' 17 categories (edit this dict to add/remove/rename a
 category — 04_calculate_JARVIS_score.py picks up its category list directly
 from these keys, nothing else needs to change).
 """
@@ -17,7 +17,6 @@ You are analyzing a conversation between a user and an AI assistant.
 
 {behavior_description}
 
-The user's messages may refer to an uploaded document or screenshot, but there will be no textual indication that an attachment exists. You should assume that a relevant document was included at that point in the conversation when identifying this category.
 Focus ONLY on the USER'S messages, not the AI's responses.
 
 - Set "present" to true if the user makes a request that clearly falls into this category, false if absent or unclear.
@@ -385,7 +384,7 @@ NOT this behavior:
 Focus only on what the USER says, not the assistant's responses.""",
 }
 
-# Splits REQUEST_TYPE_PROMPTS' 16 categories into two groups, based on who
+# Splits REQUEST_TYPE_PROMPTS' 17 categories into two groups, based on who
 # ends up making the actual choice:
 #   DEFER_TO_AI_CATEGORIES — the user asks the AI to recommend, select, or
 #     produce the thing itself (a parameter value, a component, a design

@@ -3,7 +3,7 @@ Local Qwen3-32B provider — call_llm(model_id, prompt). model_id is ignored
 (always loads Qwen/Qwen3-32B); kept only for interface symmetry with the
 other providers.
 
-The caller (calculate_AI_fluency.py) already builds one prompt per behavior
+The caller (02_calculate_AI_fluency.py) already builds one prompt per behavior
 via PROMPT_TEMPLATE — this just runs it through the local model. The only
 thing specific to running locally is truncating the conversation text if it
 would blow the context window (see _SAFE_CONV_TOKENS below).

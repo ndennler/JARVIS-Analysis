@@ -1,15 +1,15 @@
 """
-For each partitioned user CSV (see partition_conversations.py), sends each
+For each partitioned user CSV (see 01_partition_conversations.py), sends each
 conversation to an LLM and writes one JSON label file per conversation to
 llm_labels/data/json_labels_request_type/<model>/ — one entry per request-
 type category (see data/metadata/request_type_prompts.py), same
-{present, message_numbers} shape as calculate_AI_fluency.py's behavior
+{present, message_numbers} shape as 02_calculate_AI_fluency.py's behavior
 labels, and same one-call-per-category design (see that file's docstring for
 why: per-category calls are more reliable than one call judging everything
 at once, and they let --retry-failed re-query just the categories that came
 back suspect instead of the whole conversation).
 
-This script is a structural mirror of calculate_AI_fluency.py — same
+This script is a structural mirror of 02_calculate_AI_fluency.py — same
 --provider/--model/--retry-failed/--pids flags, same batch-vs-sync provider
 split, same caching/retry semantics — pointed at REQUEST_TYPE_PROMPTS
 instead of BEHAVIOR_PROMPTS. See that file for detailed comments on any
@@ -45,7 +45,7 @@ LOCAL_MAX_CONV_TOKENS = 3_000
 
 # vLLM's context window is server-configured (see llm_serving/serve_qwen.py's
 # --max-model-len, default 32768) and enforced server-side — see
-# calculate_AI_fluency.py's identical constant for the full explanation.
+# 02_calculate_AI_fluency.py's identical constant for the full explanation.
 VLLM_MAX_PROMPT_TOKENS = int(os.environ.get("VLLM_MAX_PROMPT_TOKENS", 28_000))
 
 # Providers routed through submit_batch() instead of a per-call call_llm()
@@ -137,7 +137,7 @@ def label_conversation(conv_df: pd.DataFrame, category: str) -> dict:
 def _safe_call_llm(prompt: str, category: str) -> dict:
     """call_llm(), but a parse failure or malformed response degrades to
     present=False instead of crashing the whole run (see
-    calculate_AI_fluency.py's _safe_call_llm for why this lives here rather
+    02_calculate_AI_fluency.py's _safe_call_llm for why this lives here rather
     than in each provider file)."""
     try:
         result = call_llm(MODEL_ID, prompt)
@@ -172,7 +172,7 @@ def _pending_retry_categories(labels: dict[str, dict]) -> list[str]:
 
 def _categories_to_query(json_path: Path) -> tuple[dict | None, list[str]]:
     """Return (existing_labels_or_None, categories_needing_a_call). Same
-    semantics as calculate_AI_fluency.py's _behaviors_to_query — including
+    semantics as 02_calculate_AI_fluency.py's _behaviors_to_query — including
     always querying any category missing from the cached labels entirely
     (e.g. one added to CATEGORIES after this conversation was first
     labeled), regardless of --retry-failed, since that's a gap that was
@@ -192,7 +192,7 @@ def _categories_to_query(json_path: Path) -> tuple[dict | None, list[str]]:
 def _count_pending_categories(csv_paths: list[Path], model_json_dir: Path) -> int:
     """Total (conversation, category) units of work across every user CSV —
     used to size the progress bar for the synchronous (non-batch) providers.
-    See calculate_AI_fluency.py's _count_pending_behaviors for why this is a
+    See 02_calculate_AI_fluency.py's _count_pending_behaviors for why this is a
     good-enough approximation rather than an exact call count."""
     total = 0
     for csv_path in csv_paths:
@@ -250,7 +250,7 @@ def process_user(csv_path: Path, model_json_dir: Path, user_index: int = 0, tota
 
 def _run_batch(submit_batch, model_json_dir: Path):
     """Collect every pending (conversation, category) pair across all users
-    and submit them all as one batch job. See calculate_AI_fluency.py's
+    and submit them all as one batch job. See 02_calculate_AI_fluency.py's
     _run_batch for the full explanation of incremental on_chunk writing and
     multi-part conversation handling — identical logic here, just keyed by
     category instead of behavior."""
@@ -356,7 +356,7 @@ def _run_batch(submit_batch, model_json_dir: Path):
 
 def _model_dir_name(model_id: str) -> str:
     """Flatten a model ID into a single safe directory name (see
-    calculate_AI_fluency.py's _model_dir_name for why this matters for
+    02_calculate_AI_fluency.py's _model_dir_name for why this matters for
     Parley's "/"-namespaced model IDs)."""
     return model_id.replace("/", "__")
 

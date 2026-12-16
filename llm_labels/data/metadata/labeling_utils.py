@@ -242,7 +242,6 @@ You are analyzing a conversation between a user and an AI assistant.
 BEHAVIOR TO DETECT:
 {behavior_description}
 
-The user's messages may refer to an uploaded document or screenshot, but there will be no textual indication that an attachment exists. You should assume that a relevant document was included at that point in the conversation when identifying this behavior.
 Focus ONLY on the USER'S messages, not the AI's responses.
 
 - Set "present" to true if clearly present, false if absent or unclear.

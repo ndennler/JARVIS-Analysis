@@ -23,12 +23,8 @@ Text pulled from any of the above is truncated to MAX_TEXT_CHARS before
 being sent to the model, to keep prompts bounded — see _truncate().
 
 Thinking is OFF by default for this script (--enable-thinking to turn it
-back on) — verified directly against the running server that a single
-image description call takes ~60-70s either way under current server load
-(there's a large concurrent 06_discover_features.py job sharing the same
-vLLM server as of this writing), and thinking didn't measurably improve
-description quality for this fairly simple perception task, so it's not
-worth the extra latency by default here.
+back on) — thinking didn't measurably improve description quality for this
+fairly simple perception task, so it's not worth the extra latency.
 
 Incremental and resumable like every other llm_labels script: writes to the
 output CSV as results come in (append mode), and skips any file_id already

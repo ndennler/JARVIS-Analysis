@@ -2,8 +2,7 @@
 Launches a local vLLM OpenAI-compatible server for Qwen3.5-35B-A3B
 (GPTQ-Int4 weights, fp8 KV cache, prefix caching enabled) — tuned for this
 machine's RTX 5090 (32GB VRAM, Blackwell/sm_120) and for aggregate batch
-throughput across many concurrent calls (e.g. a large proposal-generation
-run), not single-request latency.
+throughput across many concurrent calls, not single-request latency.
 
 Verified for real before writing this: Qwen/Qwen3.5-35B-A3B-GPTQ-Int4 exists
 on Hugging Face and its config.json confirms quant_method=gptq/4-bit,
@@ -32,7 +31,7 @@ Flag choices, from the tuning notes this script is based on:
   --max-model-len 32768, well under the model's native 262K: the whole
     point of fp8 KV cache + a shorter context is freeing VRAM for more
     concurrent sequences (--max-num-seqs) rather than one very long one —
-    right trade for many short-to-medium proposal calls, wrong trade if any
+    right trade for many short-to-medium labeling calls, wrong trade if any
     single call needs a much longer context than that. Raise it if you hit
     truncation; every doubling roughly halves how many sequences fit in the
     same leftover VRAM.
@@ -94,9 +93,8 @@ Flag choices, from the tuning notes this script is based on:
     Mamba block count that startup reports.
 
 PREREQUISITES this script checks for but does not install/download itself:
-  - vllm — installed in a dedicated `vllm-serve` conda env (see
-    llm_serving/README.md for why a separate env from `jarvis`, and its
-    warning about ~/.local's shared Python 3.12 user-site directory).
+  - vllm — installed in a dedicated `vllm-serve` conda env,
+    separate from the one the labeling scripts run in (see requirements.txt).
   - the actual model weights (~18-20GB for 4-bit) — already downloaded to
     this machine's Hugging Face cache; the first `vllm serve` invocation
     pulls them automatically if they're ever missing.
