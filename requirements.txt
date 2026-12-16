@@ -1,0 +1,7 @@
+pandas==2.2.2
+numpy==1.26.4
+scipy==1.14.0
+matplotlib==3.9.1
+statsmodels==0.14.2
+scikit-learn==1.7.2
+fonttools==4.53.1

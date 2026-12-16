@@ -1,0 +1,22 @@
+analysis,test,n,estimate,p
+expertise vs final placement,"Spearman rho, exact one-sided p",6,0.8285714285714287,0.029166666666666667
+expertise vs final placement,"Spearman rho, exact two-sided p",6,0.8285714285714287,0.058333333333333334
+expertise vs mean weekly rating,"Spearman rho, exact one-sided p",6,0.6,0.12083333333333333
+expertise vs mean weekly rating,"Spearman rho, exact two-sided p",6,0.6,0.24166666666666667
+expertise vs weekly rating,mixed model beta,19,1.27145415696813,0.08673393253957792
+messages vs weekly rating,Pearson r,19,-0.6871254189294718,0.0011531083345803763
+AI cost vs weekly rating,Pearson r,19,-0.6163057222738728,0.004953837330291488
+log10 AI cost vs weekly rating,Pearson r,19,-0.4932203570480763,0.03188612888390375
+engineering behaviors vs weekly rating,Pearson r,19,0.26507188279875793,0.2727514879534075
+engineering behaviors vs weekly rating,Spearman rho,19,0.3513411914821264,0.14021421315744673
+engineering behaviors vs weekly rating,mixed model beta,19,0.007908107046594313,0.6932232609118998
+engineering behaviors vs weekly rating,"mixed model beta, within team",19,0.0021478308151515984,0.9144355831595176
+engineering behaviors vs weekly rating,"mixed model beta, between teams",19,0.12435791613968335,0.11096716865102575
+engineering behaviors vs mean weekly rating,Spearman rho,6,0.4285714285714286,0.3965014577259474
+AI fluency vs engineering behaviors,"Spearman rho, exact two-sided p",6,0.14285714285714288,0.8027777777777778
+perceived_ease_of_use vs mean weekly rating,Spearman rho,6,0.14285714285714288,0.7871720116618075
+perceived_ease_of_use vs final placement,Spearman rho,6,0.6,0.20799999999999982
+perceived_usefulness vs mean weekly rating,Spearman rho,6,-0.2,0.704
+perceived_usefulness vs final placement,Spearman rho,6,-0.3142857142857143,0.5440932944606414
+trust_outputs vs mean weekly rating,Spearman rho,6,-0.08571428571428573,0.8717434402332361
+trust_outputs vs final placement,Spearman rho,6,0.14285714285714288,0.7871720116618075

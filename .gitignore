@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+.env
+# raw chats and labels: never commit
+/llm_labels/data/*
+!/llm_labels/data/metadata/
+/llm_labels/data/metadata/*.csv
+/generated_metrics/
+/interactive_labeling/conversations/
+/interactive_labeling/labels/
+/interactive_labeling/output/
+/interactive_labeling/sampled_conversations.csv

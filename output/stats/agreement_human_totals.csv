@@ -1,0 +1,7 @@
+scale,comparison,n,pearson_r,p,icc_a
+ai_fluency_segments,annotator_1 vs annotator_2,40,0.8212628935921762,8.487318106481767e-11,0.8228614685844057
+ai_fluency_segments,mean annotator vs mean LLM,40,0.8425483117517092,9.290084461896225e-12,
+ai_fluency,annotator_1 vs annotator_2,37,0.8251710120411297,3.3378157850197706e-10,0.8273155416012558
+ai_fluency,mean annotator vs mean LLM,41,0.8675535248387555,2.1454719980302712e-13,
+engineering,annotator_1 vs annotator_2,40,0.8246013969741753,6.1187197985333e-11,0.7137661994181435
+engineering,mean annotator vs mean LLM,40,0.8476776989803604,5.190469534754012e-12,

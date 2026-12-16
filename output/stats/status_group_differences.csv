@@ -1,0 +1,17 @@
+measure,groups,chi2,df,p_value,q_value
+ai_fluency,Top-ranked vs Mid-ranked vs Withdrew,3.7267989083220527,2,0.1551443268774534,
+ai_fluency,Top-ranked vs Mid-ranked,2.235155041778853,1,0.13490309198640232,0.20235463797960349
+ai_fluency,Top-ranked vs Withdrew,0.03396982182857755,1,0.8537710233649216,0.8537710233649216
+ai_fluency,Mid-ranked vs Withdrew,2.448871730101928,1,0.11760937687123349,0.20235463797960349
+ai_fluency_behaviors_per_message,Top-ranked vs Mid-ranked vs Withdrew,2.4315929695630984,2,0.2964737833727822,
+ai_fluency_behaviors_per_message,Top-ranked vs Mid-ranked,0.836942042514238,1,0.3602728152555841,0.5404092228833761
+ai_fluency_behaviors_per_message,Top-ranked vs Withdrew,3.505305567066898,1,0.061172559929673014,0.18351767978901906
+ai_fluency_behaviors_per_message,Mid-ranked vs Withdrew,0.1891695046606401,1,0.6636087321838853,0.6636087321838853
+engineering,Top-ranked vs Mid-ranked vs Withdrew,11.861180961052014,2,0.0026569126703048494,
+engineering,Top-ranked vs Mid-ranked,9.171893972341422,1,0.002457601028555364,0.007372803085666092
+engineering,Top-ranked vs Withdrew,7.339398269658432,1,0.006745941692676305,0.010118912539014459
+engineering,Mid-ranked vs Withdrew,0.9116541903390498,1,0.3396758940092452,0.3396758940092452
+engineering_behaviors_per_message,Top-ranked vs Mid-ranked vs Withdrew,2.906793756010302,2,0.2337748332379433,
+engineering_behaviors_per_message,Top-ranked vs Mid-ranked,0.8541922186250304,1,0.35536907834006803,0.43184291876444625
+engineering_behaviors_per_message,Top-ranked vs Withdrew,2.2617145795097713,1,0.13260717101290465,0.39782151303871394
+engineering_behaviors_per_message,Mid-ranked vs Withdrew,0.6178619265465386,1,0.43184291876444625,0.43184291876444625

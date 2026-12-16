@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering Behavior Labeling</title>
+<style>
+  :root {
+    --bg: #f6f6f3; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc;
+    --accent: #1f6feb; --accent-soft: #dce8fc; --present: #1a7f4b; --present-soft: #d6f0e1;
+    --absent: #8a8a84; --absent-soft: #ecebe7; --warn: #b35900; --mark: #ffe28a; --mark-ink: #1d1d1b;
+    --user-bg: #ffffff; --asst-bg: #efeee9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1f1f1d; --ink: #ecebe6; --muted: #9d9c95; --line: #34332f;
+      --accent: #5b9bff; --accent-soft: #1d2d4a; --present: #45c07e; --present-soft: #173524;
+      --absent: #8d8c86; --absent-soft: #2b2a27; --warn: #f0a050; --mark: #8a6d10; --mark-ink: #fff8e0;
+      --user-bg: #232321; --asst-bg: #1a1a18;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+           border-radius: 6px; padding: 6px 12px; }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  input[type=text] { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
+                     background: var(--panel); color: var(--ink); }
+  kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px;
+        padding: 0 4px; color: var(--muted); background: var(--bg); }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  [hidden] { display: none !important; }
+
+  /* Top bar */
+  header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; padding: 10px 20px;
+           background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  header .spacer { flex: 1; }
+  #save-status { font-size: 12px; color: var(--muted); }
+  #save-status.error { color: var(--warn); font-weight: 600; }
+
+  /* Login */
+  #login { max-width: 420px; margin: 12vh auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 28px; }
+  #login h2 { margin: 0 0 6px; font-size: 18px; }
+  #login form { display: flex; gap: 8px; margin-top: 16px; }
+  #login input { flex: 1; }
+  #existing-annotators { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* Dashboard */
+  #dashboard { max-width: 1200px; margin: 0 auto; padding: 24px 20px 60px; }
+  .overall { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; background: var(--panel);
+             border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .overall .big { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .overall .bar { flex: 1; min-width: 200px; }
+  .bar-track { height: 8px; background: var(--absent-soft); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 28px 0 10px; }
+  .behavior-table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .behavior-table td { padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+  .behavior-table tr:first-child td { border-top: 0; }
+  .behavior-table tr:hover td { background: var(--bg); cursor: pointer; }
+  .behavior-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; width: 1%; }
+  .behavior-table .bar-cell { width: 28%; }
+  .behavior-table .key { font: 11px ui-monospace, monospace; color: var(--muted); }
+  .done-badge { font-size: 11px; color: var(--present); font-weight: 600; }
+
+  .matrix-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .matrix { border-collapse: separate; border-spacing: 2px; }
+  .matrix th { font-weight: 500; font-size: 11px; color: var(--muted); }
+  .matrix th.row-head { text-align: right; padding-right: 8px; white-space: nowrap; font-size: 12px; color: var(--ink); font-weight: 400; }
+  .matrix td.cell { width: 16px; height: 16px; border-radius: 3px; background: var(--absent-soft); cursor: pointer; border: 1px solid var(--line); }
+  .matrix td.cell.present { background: var(--present); border-color: var(--present); }
+  .matrix td.cell.absent { background: var(--absent); border-color: var(--absent); }
+  .matrix td.cell.present-noev { background: var(--present-soft); border: 2px solid var(--present); }
+  .matrix td.gap { width: 8px; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px;
+                         background: var(--sw); border: 1px solid var(--swb, var(--sw)); }
+
+  /* Labeling */
+  #labeling { display: grid; grid-template-columns: 340px minmax(0, 1fr) 380px; height: calc(100vh - 49px); }
+  #defpanel { border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 16px 20px 40px; }
+  #defpanel h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; }
+  #def-title { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
+  #definition-text { margin: 0; white-space: pre-wrap; font: 13px/1.55 system-ui, sans-serif; }
+  #side { border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 16px 18px 40px; }
+  #main { overflow-y: auto; padding: 20px 28px 120px; }
+  .side-section { margin-bottom: 18px; }
+  .side-section h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; }
+  #behavior-select { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+  #behavior-title { font-size: 17px; font-weight: 600; margin: 10px 0 2px; }
+  .decision { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .decision button { padding: 10px; font-weight: 600; }
+  .decision button.present.on { background: var(--present); border-color: var(--present); color: #fff; }
+  .decision button.absent.on { background: var(--absent); border-color: var(--absent); color: #fff; }
+  .decision button.armed { border-color: var(--warn); color: var(--warn); }
+  #decision-note { font-size: 12px; margin-top: 6px; min-height: 18px; }
+  #decision-note.warn { color: var(--warn); }
+  .evidence-list { list-style: none; margin: 0; padding: 0; }
+  .evidence-list li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; background: var(--bg); }
+  .evidence-list .ev-text { flex: 1; font-size: 12.5px; cursor: pointer; overflow-wrap: anywhere; }
+  .evidence-list .ev-num { font: 11px ui-monospace, monospace; color: var(--muted); white-space: nowrap; }
+  .evidence-list button { padding: 0 6px; border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; }
+  .evidence-list button:hover { color: var(--warn); }
+  .nav-row { display: flex; gap: 6px; }
+  .nav-row button { flex: 1; padding: 6px 8px; white-space: nowrap; }
+  .strip-week { display: flex; align-items: center; gap: 3px; margin-bottom: 4px; }
+  .strip-week .wk { width: 44px; font-size: 11px; color: var(--muted); }
+  .strip-week .sq { width: 24px; height: 22px; border-radius: 4px; border: 1px solid var(--line); background: var(--absent-soft);
+                    font-size: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--muted); }
+  .strip-week .sq.present { background: var(--present); border-color: var(--present); color: #fff; }
+  .strip-week .sq.present-noev { background: var(--present-soft); border: 2px solid var(--present); color: var(--present); }
+  .strip-week .sq.absent { background: var(--absent); border-color: var(--absent); color: #fff; }
+  .strip-week .sq.current { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .behavior-progress { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .complete-banner { background: var(--present-soft); border: 1px solid var(--present); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  .complete-banner button { margin-top: 8px; }
+  .model-list { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+  .model-list li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; }
+  .model-list .verdict { font-size: 11px; font-weight: 600; width: 52px; flex: none; }
+  .model-list .verdict.present { color: var(--present); }
+  .model-list .verdict.absent { color: var(--absent); }
+  .model-list .name { flex: 1; overflow-wrap: anywhere; }
+  .model-list .msgs a { font: 11px ui-monospace, monospace; color: var(--accent); cursor: pointer; margin-left: 4px; }
+  #model-summary { font-size: 12px; margin-top: 4px; }
+  .model-list li.human-row .name { font-weight: 600; }
+  .model-list li.human-sep { border-top: 1px solid var(--border, #ddd); margin-top: 4px; padding-top: 0; height: 0; }
+  .shortcuts { font-size: 12px; color: var(--muted); line-height: 2; }
+
+  .conv-head { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; margin-bottom: 4px; }
+  .conv-head h2 { font-size: 18px; margin: 0; }
+  .conv-meta { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .conv-meta code { font-size: 11px; }
+  .hint { font-size: 12px; color: var(--muted); background: var(--panel); border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; }
+  .msg { max-width: 900px; margin-bottom: 12px; border-radius: 10px; padding: 10px 14px; border: 1px solid var(--line); }
+  .msg.user { background: var(--user-bg); border-left: 3px solid var(--accent); }
+  .msg.asst { background: var(--asst-bg); color: var(--muted); margin-left: 32px; }
+  .msg.flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 3px transparent; } }
+  .msg-head { font-size: 11px; color: var(--muted); display: flex; gap: 10px; margin-bottom: 4px; }
+  .msg-head .who { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .msg.user .msg-head .who { color: var(--accent); }
+  .msg-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.user .msg-text { font-size: 14.5px; }
+  .msg.asst .msg-text { font-size: 13px; user-select: none; }
+  .msg-text mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padding: 1px 0; }
+  .attach { font-size: 12px; margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: var(--bg); color: var(--muted); white-space: pre-wrap; }
+  .expand { font-size: 12px; margin-top: 6px; padding: 2px 8px; }
+  .msg-text.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+
+  #sel-pop { position: fixed; z-index: 20; }
+  #sel-pop button { box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+           padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 30; }
+
+  @media (max-width: 1200px) { #labeling { grid-template-columns: 300px minmax(0, 1fr) 320px; } }
+  @media (max-width: 860px) {
+    #labeling { grid-template-columns: 1fr; height: auto; }
+    #defpanel { border-left: 0; border-bottom: 1px solid var(--line); order: -1; }
+    #side { border-right: 0; border-bottom: 1px solid var(--line); }
+    #main { overflow: visible; padding: 16px; }
+    .msg.asst { margin-left: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Engineering Behavior Labeling</h1>
+  <span id="who" class="muted small"></span>
+  <span class="spacer"></span>
+  <span id="save-status"></span>
+  <button id="to-dashboard" hidden>Progress</button>
+  <button id="switch-annotator" hidden>Switch annotator</button>
+</header>
+
+<!-- Login -->
+<section id="login" hidden>
+  <h2>Who is labeling?</h2>
+  <div class="muted">Your name is used in the output file name, e.g. <code>human_labels_engineering_NAME_&lt;date&gt;.csv</code>. Letters, numbers, <code>_</code> and <code>-</code> only.</div>
+  <form id="login-form">
+    <input id="annotator-input" type="text" placeholder="e.g. annotator1" autocomplete="off" pattern="[A-Za-z0-9_\-]{1,40}" required>
+    <button class="primary" type="submit">Start</button>
+  </form>
+  <div id="existing-annotators"></div>
+</section>
+
+<!-- Dashboard -->
+<section id="dashboard" hidden>
+  <div class="overall">
+    <div>
+      <div class="muted small">Labels completed</div>
+      <div class="big" id="overall-count"></div>
+    </div>
+    <div class="bar">
+      <div class="bar-track"><div class="bar-fill" id="overall-bar"></div></div>
+      <div class="muted small" id="overall-sub" style="margin-top:6px"></div>
+    </div>
+    <button class="primary" id="continue-btn">Continue labeling</button>
+  </div>
+
+  <h3>By behavior</h3>
+  <table class="behavior-table"><tbody id="behavior-rows"></tbody></table>
+
+  <h3>Every label</h3>
+  <div class="matrix-wrap">
+    <table class="matrix" id="matrix"></table>
+    <div class="legend">
+      <span style="--sw: var(--absent-soft); --swb: var(--line)">Not labeled</span>
+      <span style="--sw: var(--present)">Present (with highlighted text)</span>
+      <span style="--sw: var(--present-soft); --swb: var(--present)">Present, no text highlighted</span>
+      <span style="--sw: var(--absent)">Absent</span>
+    </div>
+  </div>
+</section>
+
+<!-- Labeling -->
+<section id="labeling" hidden>
+  <aside id="side">
+    <div class="side-section">
+      <h4>Behavior</h4>
+      <select id="behavior-select"></select>
+      <div id="behavior-title"></div>
+      <div class="behavior-progress" id="behavior-progress"></div>
+    </div>
+    <div class="side-section" id="complete-banner-wrap" hidden>
+      <div class="complete-banner">
+        All conversations are labeled for this behavior.
+        <div><button class="primary" id="next-behavior-btn">Next behavior →</button></div>
+      </div>
+    </div>
+    <div class="side-section">
+      <h4>Is this behavior in the conversation?</h4>
+      <div class="decision">
+        <button class="present" id="present-btn">Present <kbd>P</kbd></button>
+        <button class="absent" id="absent-btn">Absent <kbd>A</kbd></button>
+      </div>
+      <div id="decision-note" class="muted"></div>
+    </div>
+    <div class="side-section">
+      <h4>Highlighted text <span id="ev-count"></span></h4>
+      <ul class="evidence-list" id="evidence-list"></ul>
+      <div class="muted small" id="evidence-empty">Select text in a user message, then click <b>Highlight</b> or press <kbd>E</kbd>. Highlighting marks the behavior Present.</div>
+    </div>
+    <div class="side-section" id="model-labels-wrap" hidden>
+      <h4>Other annotators &amp; model labels <span class="muted" style="text-transform:none;letter-spacing:0">(--show-model-labels)</span></h4>
+      <ul class="model-list" id="model-list"></ul>
+      <div id="model-summary" class="muted"></div>
+    </div>
+    <div class="side-section">
+      <h4>Conversation</h4>
+      <div class="nav-row">
+        <button id="prev-btn">← Prev</button>
+        <button id="next-btn">Next →</button>
+        <button id="next-unlabeled-btn">Next unlabeled</button>
+      </div>
+      <div id="strip" style="margin-top:10px"></div>
+    </div>
+    <div class="side-section">
+      <label class="small"><input type="checkbox" id="auto-advance" checked> Go to the next conversation after marking Absent</label>
+    </div>
+    <div class="side-section shortcuts">
+      <kbd>E</kbd> highlight selection · <kbd>P</kbd> present · <kbd>A</kbd> absent · <kbd>U</kbd> clear decision<br>
+      <kbd>→</kbd>/<kbd>←</kbd> next / prev · <kbd>N</kbd> next unlabeled
+    </div>
+  </aside>
+  <main id="main">
+    <div class="conv-head"><h2 id="conv-title"></h2></div>
+    <div class="conv-meta" id="conv-meta"></div>
+    <div class="hint">Only the user's messages can be highlighted. Assistant replies are shown for context.</div>
+    <div id="messages"></div>
+  </main>
+  <aside id="defpanel">
+    <h4>Definition of the behavior being labeled</h4>
+    <div id="def-title"></div>
+    <pre id="definition-text"></pre>
+  </aside>
+</section>
+
+<div id="sel-pop" hidden><button class="primary" id="sel-add">Highlight as evidence <kbd style="color:#fff;background:transparent">E</kbd></button></div>
+<div id="toast" hidden></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const LS = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+
+  let DATA = null;          // {behaviors, conversations}
+  let annotator = null;
+  let labels = {};          // {behavior: {convId: {present, evidence:[{message_number,start,end,text}]}}}
+  let cur = { b: 0, c: 0 }; // indices into DATA.behaviors / DATA.conversations
+  const expanded = new Set();
+  let absentArmed = false;
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  const beh = () => DATA.behaviors[cur.b];
+  const conv = () => DATA.conversations[cur.c];
+  const getLabel = (bKey, cId) => labels[bKey]?.[cId] || null;
+  const escapeHtml = (s) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const statusClass = (l) => !l ? "" : !l.present ? "absent" : (l.evidence?.length ? "present" : "present-noev");
+  const behaviorDone = (bKey) => DATA.conversations.filter((c) => getLabel(bKey, c.id)).length;
+  const totalDone = () => DATA.behaviors.reduce((n, b) => n + behaviorDone(b.key), 0);
+
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 1800);
+  }
+
+  function show(view) {
+    for (const v of ["login", "dashboard", "labeling"]) $(v).hidden = v !== view;
+    $("to-dashboard").hidden = view !== "labeling";
+    $("switch-annotator").hidden = view === "login";
+    hideSelPop();
+  }
+
+  // ── Saving ───────────────────────────────────────────────────────────────
+  let saveChain = Promise.resolve();
+  let pendingSave = false;
+  function setLabel(bKey, cId, value) {
+    labels[bKey] = labels[bKey] || {};
+    if (value === null) delete labels[bKey][cId];
+    else labels[bKey][cId] = { ...value, updated_at: new Date().toISOString() };
+    LS.set(`eng-labels-backup:${annotator}`, JSON.stringify(labels));
+    queueSave();
+  }
+  function queueSave() {
+    if (pendingSave) return;
+    pendingSave = true;
+    $("save-status").className = ""; $("save-status").textContent = "Saving…";
+    saveChain = saveChain.then(async () => {
+      pendingSave = false;
+      try {
+        const r = await fetch("/api/state", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ annotator, labels }),
+        });
+        if (!r.ok) throw new Error(await r.text());
+        $("save-status").textContent = `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+      } catch (e) {
+        $("save-status").className = "error";
+        $("save-status").textContent = "Not saved: is labeling_app.py still running?";
+        console.error(e);
+      }
+    });
+  }
+  window.addEventListener("beforeunload", (e) => { if (pendingSave) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ── Login ────────────────────────────────────────────────────────────────
+  async function showLogin() {
+    show("login");
+    $("who").textContent = "";
+    const input = $("annotator-input");
+    input.value = LS.get("eng-annotator") || "";
+    input.focus();
+    const names = await (await fetch("/api/annotators")).json();
+    const box = $("existing-annotators");
+    box.innerHTML = names.length ? '<span class="muted small" style="width:100%">Resume as:</span>' : "";
+    for (const n of names) {
+      const b = document.createElement("button");
+      b.textContent = n; b.onclick = () => login(n);
+      box.appendChild(b);
+    }
+  }
+  $("login-form").addEventListener("submit", (e) => { e.preventDefault(); login($("annotator-input").value.trim()); });
+
+  async function login(name) {
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) { toast("Use letters, numbers, _ or - only"); return; }
+    const state = await (await fetch(`/api/state?annotator=${encodeURIComponent(name)}`)).json();
+    annotator = name;
+    labels = state.labels || {};
+    LS.set("eng-annotator", name);
+    $("who").textContent = `Annotator: ${name}`;
+    $("save-status").className = "";
+    $("save-status").textContent = state.updated_at ? `Last saved ${new Date(state.updated_at).toLocaleString()}` : "";
+    const saved = JSON.parse(LS.get(`eng-pos:${name}`) || "null");
+    if (saved) cur = { b: Math.min(saved.b, DATA.behaviors.length - 1), c: Math.min(saved.c, DATA.conversations.length - 1) };
+    showDashboard();
+  }
+  $("switch-annotator").onclick = showLogin;
+
+  // ── Dashboard ────────────────────────────────────────────────────────────
+  function showDashboard() {
+    show("dashboard");
+    const nB = DATA.behaviors.length, nC = DATA.conversations.length, total = nB * nC, done = totalDone();
+    const complete = DATA.behaviors.filter((b) => behaviorDone(b.key) === nC).length;
+    $("overall-count").textContent = `${done} / ${total}`;
+    $("overall-bar").style.width = `${(100 * done) / total}%`;
+    $("overall-sub").textContent = `${complete} of ${nB} behaviors finished · ${nC} conversations per behavior`;
+    $("continue-btn").disabled = done === total;
+    $("continue-btn").textContent = done === total ? "All labels complete" : done ? "Continue labeling" : "Start labeling";
+
+    const rows = $("behavior-rows");
+    rows.innerHTML = "";
+    DATA.behaviors.forEach((b, i) => {
+      const d = behaviorDone(b.key);
+      const present = DATA.conversations.filter((c) => getLabel(b.key, c.id)?.present).length;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="num muted">${i + 1}</td>
+        <td><div>${escapeHtml(b.title)}</div><div class="key">${b.key}</div></td>
+        <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${(100 * d) / nC}%"></div></div></td>
+        <td class="num">${d} / ${nC} ${d === nC ? '<span class="done-badge">✓</span>' : ""}</td>
+        <td class="num muted">${present} present</td>`;
+      tr.onclick = () => openLabeling(i, firstUnlabeled(b.key) ?? 0);
+      rows.appendChild(tr);
+    });
+
+    // Matrix: behaviors × conversations, grouped by week.
+    const weeks = [...new Set(DATA.conversations.map((c) => c.week))];
+    let html = "<tr><th></th>";
+    weeks.forEach((w, wi) => {
+      const n = DATA.conversations.filter((c) => c.week === w).length;
+      html += `${wi ? '<td class="gap"></td>' : ""}<th colspan="${n}">Week ${w}</th>`;
+    });
+    html += "</tr>";
+    DATA.behaviors.forEach((b, bi) => {
+      html += `<tr><th class="row-head">${escapeHtml(b.key)}</th>`;
+      let prevWeek = null;
+      DATA.conversations.forEach((c, ci) => {
+        if (prevWeek !== null && c.week !== prevWeek) html += '<td class="gap"></td>';
+        prevWeek = c.week;
+        const l = getLabel(b.key, c.id);
+        const tip = `${b.key} · conversation ${c.order} (week ${c.week}) · ${!l ? "not labeled" : l.present ? `present, ${l.evidence?.length || 0} highlight(s)` : "absent"}`;
+        html += `<td class="cell ${statusClass(l)}" data-b="${bi}" data-c="${ci}" title="${escapeHtml(tip)}"></td>`;
+      });
+      html += "</tr>";
+    });
+    $("matrix").innerHTML = html;
+  }
+  $("matrix").addEventListener("click", (e) => {
+    const td = e.target.closest("td.cell");
+    if (td) openLabeling(+td.dataset.b, +td.dataset.c);
+  });
+  $("continue-btn").onclick = () => {
+    // Resume the current behavior if it has gaps, otherwise the first behavior with gaps.
+    const order = [cur.b, ...DATA.behaviors.map((_, i) => i)];
+    for (const bi of order) {
+      const ci = firstUnlabeled(DATA.behaviors[bi].key, bi === cur.b ? cur.c : 0);
+      if (ci !== null) return openLabeling(bi, ci);
+    }
+  };
+  $("to-dashboard").onclick = showDashboard;
+
+  function firstUnlabeled(bKey, from = 0) {
+    const n = DATA.conversations.length;
+    for (let k = 0; k < n; k++) {
+      const ci = (from + k) % n;
+      if (!getLabel(bKey, DATA.conversations[ci].id)) return ci;
+    }
+    return null;
+  }
+
+  // ── Labeling view ────────────────────────────────────────────────────────
+  function openLabeling(bi, ci) {
+    const convChanged = ci !== cur.c;
+    cur = { b: bi, c: ci };
+    absentArmed = false;
+    LS.set(`eng-pos:${annotator}`, JSON.stringify(cur));
+    show("labeling");
+    renderSide();
+    renderConversation();
+    if (convChanged || !openLabeling._shown) $("main").scrollTop = 0;
+    openLabeling._shown = true;
+  }
+
+  function renderSide() {
+    const b = beh(), c = conv(), nC = DATA.conversations.length;
+    const sel = $("behavior-select");
+    if (!sel.options.length) {
+      DATA.behaviors.forEach((x, i) => sel.add(new Option(`${i + 1}. ${x.title}`, i)));
+    }
+    DATA.behaviors.forEach((x, i) => {
+      const d = behaviorDone(x.key);
+      sel.options[i].text = `${i + 1}. ${x.title}  (${d}/${nC})`;
+    });
+    sel.value = cur.b;
+    $("behavior-title").textContent = b.title;
+    const done = behaviorDone(b.key);
+    $("behavior-progress").textContent = `${done} of ${nC} conversations labeled for this behavior`;
+    if ($("definition-text").dataset.key !== b.key) {
+      $("definition-text").textContent = b.description;
+      $("definition-text").dataset.key = b.key;
+      $("def-title").textContent = b.title;
+      $("defpanel").scrollTop = 0;
+    }
+    $("complete-banner-wrap").hidden = done !== nC;
+    $("next-behavior-btn").hidden = cur.b === DATA.behaviors.length - 1;
+
+    const l = getLabel(b.key, c.id);
+    const ev = l?.evidence || [];
+    $("present-btn").classList.toggle("on", !!l?.present);
+    $("absent-btn").classList.toggle("on", !!l && !l.present);
+    $("absent-btn").classList.toggle("armed", absentArmed);
+    $("absent-btn").innerHTML = absentArmed ? `Clear ${ev.length} highlight${ev.length > 1 ? "s" : ""}?` : "Absent <kbd>A</kbd>";
+    const note = $("decision-note");
+    note.className = "";
+    if (!l) { note.textContent = "Not labeled yet."; note.classList.add("muted"); }
+    else if (l.present && !ev.length) { note.textContent = "Marked present, but no text is highlighted yet."; note.classList.add("warn"); }
+    else if (l.present) { note.textContent = "Marked present."; note.classList.add("muted"); }
+    else { note.textContent = "Marked absent."; note.classList.add("muted"); }
+
+    const list = $("evidence-list");
+    list.innerHTML = "";
+    ev.forEach((e, i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="ev-num">#${e.message_number}</span><span class="ev-text"></span><button title="Remove highlight">×</button>`;
+      li.querySelector(".ev-text").textContent = e.text.length > 240 ? e.text.slice(0, 240) + "…" : e.text;
+      li.querySelector(".ev-text").onclick = () => scrollToMessage(e.message_number);
+      li.querySelector("button").onclick = () => removeEvidence(i);
+      list.appendChild(li);
+    });
+    $("ev-count").textContent = ev.length ? `(${ev.length})` : "";
+    $("evidence-empty").hidden = ev.length > 0;
+
+    renderModelLabels(b, c);
+
+    $("prev-btn").disabled = cur.c === 0;
+    $("next-btn").disabled = cur.c === nC - 1;
+    $("next-unlabeled-btn").disabled = firstUnlabeled(b.key) === null;
+
+    // Conversation strip, one row per week.
+    const strip = $("strip");
+    strip.innerHTML = "";
+    const weeks = [...new Set(DATA.conversations.map((x) => x.week))];
+    for (const w of weeks) {
+      const row = document.createElement("div");
+      row.className = "strip-week";
+      row.innerHTML = `<span class="wk">Week ${w}</span>`;
+      DATA.conversations.forEach((x, ci) => {
+        if (x.week !== w) return;
+        const sq = document.createElement("div");
+        sq.className = `sq ${statusClass(getLabel(b.key, x.id))} ${ci === cur.c ? "current" : ""}`;
+        sq.textContent = x.order;
+        sq.title = `Conversation ${x.order} · ${x.messages.length} messages`;
+        sq.onclick = () => openLabeling(cur.b, ci);
+        row.appendChild(sq);
+      });
+      strip.appendChild(row);
+    }
+  }
+
+  // Only present when the server runs with --show-model-labels.
+  function renderModelLabels(b, c) {
+    const models = DATA.model_labels;
+    $("model-labels-wrap").hidden = !models;
+    if (!models) return;
+    const list = $("model-list");
+    list.innerHTML = "";
+    const msgLinks = (li, nums) => {
+      for (const n of nums || []) {
+        const a = document.createElement("a");
+        a.textContent = `#${n}`;
+        a.title = `Scroll to message ${n}`;
+        a.onclick = () => scrollToMessage(n);
+        li.querySelector(".msgs").appendChild(a);
+      }
+    };
+
+    // Other annotators first (not the one logged in).
+    const humanNotes = [];
+    const others = Object.entries(DATA.human_labels || {}).filter(([name]) => name !== annotator);
+    for (const [name, convs] of others) {
+      const l = convs[c.id]?.[b.key];
+      const li = document.createElement("li");
+      li.className = "human-row";
+      const [cls, text] = !l ? ["muted", "Not labeled"] : l.present ? ["present", "Present"] : ["absent", "Absent"];
+      li.innerHTML = `<span class="verdict ${cls}">${text}</span><span class="name"></span><span class="msgs"></span>`;
+      li.querySelector(".name").textContent = name;
+      if (l?.present) msgLinks(li, l.messages);
+      list.appendChild(li);
+      humanNotes.push(`${name}: ${text.toLowerCase()}`);
+    }
+    if (others.length) {
+      const sep = document.createElement("li");
+      sep.className = "human-sep";
+      list.appendChild(sep);
+    }
+
+    let nPresent = 0, nModels = 0;
+    for (const [name, convs] of Object.entries(models)) {
+      const byBeh = convs[c.id];
+      const li = document.createElement("li");
+      if (!byBeh) {
+        li.innerHTML = `<span class="verdict muted">n/a</span><span class="name"></span>`;
+      } else {
+        nModels++;
+        const nums = byBeh[b.key];
+        if (nums) nPresent++;
+        li.innerHTML = `<span class="verdict ${nums ? "present" : "absent"}">${nums ? "Present" : "Absent"}</span><span class="name"></span><span class="msgs"></span>`;
+        msgLinks(li, nums);
+      }
+      li.querySelector(".name").textContent = name;
+      list.appendChild(li);
+    }
+    $("model-summary").textContent = `${nPresent} of ${nModels} models marked this present.`
+      + (humanNotes.length ? ` ${humanNotes.join(", ")}.` : "");
+  }
+
+  function renderConversation() {
+    const c = conv(), b = beh();
+    const nUser = c.messages.filter((m) => m.is_user).length;
+    $("conv-title").textContent = `Conversation ${c.order} of ${DATA.conversations.length}`;
+    $("conv-meta").innerHTML = `Week ${c.week} · started ${escapeHtml(c.start)} · user ${escapeHtml(c.user_id)} · team ${escapeHtml(String(c.team_id).replace(/\.0$/, ""))} · ${c.messages.length} messages (${nUser} from the user)<br><code>${escapeHtml(c.id)}</code>`;
+
+    const ev = getLabel(b.key, c.id)?.evidence || [];
+    const box = $("messages");
+    box.innerHTML = "";
+    for (const m of c.messages) {
+      const div = document.createElement("div");
+      div.className = `msg ${m.is_user ? "user" : "asst"}`;
+      div.id = `msg-${m.number}`;
+      div.innerHTML = `<div class="msg-head"><span class="who">${m.is_user ? "User" : "Assistant"}</span><span>#${m.number}</span><span>${escapeHtml(m.created_at)}</span>${m.is_user ? "" : `<span>${escapeHtml(m.sender)}</span>`}</div>`;
+      const text = document.createElement("div");
+      text.className = "msg-text";
+      if (m.is_user) {
+        text.dataset.num = m.number;
+        renderHighlighted(text, m.text, ev.filter((e) => e.message_number === m.number));
+        div.appendChild(text);
+      } else {
+        text.textContent = m.text;
+        text.dataset.key = `${c.id}#${m.number}`;
+        div.appendChild(text);
+      }
+      if (!m.text.trim()) {
+        const empty = document.createElement("div");
+        empty.className = "muted small";
+        empty.style.fontStyle = "italic";
+        empty.textContent = "(empty message in the source data)";
+        div.appendChild(empty);
+      }
+      if (m.attachments) {
+        const a = document.createElement("div");
+        a.className = "attach";
+        a.textContent = m.attachments;
+        div.appendChild(a);
+      }
+      box.appendChild(div);
+    }
+    // Assistant replies show 4 lines; a toggle appears only if there's more to see.
+    // Clamp all, then measure all, so the browser lays out once rather than once per reply.
+    const replies = [...box.querySelectorAll(".msg.asst .msg-text")];
+    for (const text of replies) text.classList.add("clamped");
+    const overflowing = replies.filter((text) => text.scrollHeight > text.clientHeight + 1);
+    for (const text of replies) if (!overflowing.includes(text)) text.classList.remove("clamped");
+    for (const text of overflowing) {
+      const key = text.dataset.key;
+      const btn = document.createElement("button");
+      btn.className = "expand";
+      const sync = () => {
+        const open = expanded.has(key);
+        text.classList.toggle("clamped", !open);
+        btn.textContent = open ? "Show less" : "Show full reply";
+      };
+      btn.onclick = () => { expanded.has(key) ? expanded.delete(key) : expanded.add(key); sync(); };
+      text.after(btn);
+      sync();
+    }
+  }
+
+  function renderHighlighted(el, text, spans) {
+    spans = [...spans].sort((a, b) => a.start - b.start);
+    let pos = 0;
+    for (const s of spans) {
+      if (s.start > pos) el.appendChild(document.createTextNode(text.slice(pos, s.start)));
+      const mark = document.createElement("mark");
+      mark.textContent = text.slice(s.start, s.end);
+      el.appendChild(mark);
+      pos = s.end;
+    }
+    if (pos < text.length) el.appendChild(document.createTextNode(text.slice(pos)));
+  }
+
+  function scrollToMessage(num) {
+    const el = $(`msg-${num}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  }
+
+  // ── Decisions ────────────────────────────────────────────────────────────
+  function markPresent() {
+    const b = beh(), c = conv();
+    const l = getLabel(b.key, c.id);
+    absentArmed = false;
+    setLabel(b.key, c.id, { present: true, evidence: l?.evidence || [] });
+    renderSide();
+  }
+  function markAbsent() {
+    const b = beh(), c = conv();
+    const l = getLabel(b.key, c.id);
+    if (l?.evidence?.length && !absentArmed) { absentArmed = true; renderSide(); return; }
+    absentArmed = false;
+    setLabel(b.key, c.id, { present: false, evidence: [] });
+    renderConversation();
+    if ($("auto-advance").checked && cur.c < DATA.conversations.length - 1) openLabeling(cur.b, cur.c + 1);
+    else renderSide();
+  }
+  function clearDecision() {
+    const b = beh(), c = conv();
+    if (getLabel(b.key, c.id)?.evidence?.length) { toast("Remove the highlights first"); return; }
+    absentArmed = false;
+    setLabel(b.key, c.id, null);
+    renderSide();
+  }
+  function removeEvidence(i) {
+    const b = beh(), c = conv();
+    const l = getLabel(b.key, c.id);
+    const evidence = l.evidence.filter((_, k) => k !== i);
+    setLabel(b.key, c.id, { present: true, evidence });
+    renderSide(); renderConversation();
+    if (!evidence.length) toast("Still marked Present. Press A if it's absent.");
+  }
+  $("present-btn").onclick = markPresent;
+  $("absent-btn").onclick = markAbsent;
+  $("prev-btn").onclick = () => cur.c > 0 && openLabeling(cur.b, cur.c - 1);
+  $("next-btn").onclick = () => cur.c < DATA.conversations.length - 1 && openLabeling(cur.b, cur.c + 1);
+  $("next-unlabeled-btn").onclick = () => { const ci = firstUnlabeled(beh().key, cur.c); if (ci !== null) openLabeling(cur.b, ci); };
+  $("behavior-select").onchange = (e) => openLabeling(+e.target.value, cur.c);
+  $("next-behavior-btn").onclick = () => {
+    const bi = cur.b + 1;
+    openLabeling(bi, firstUnlabeled(DATA.behaviors[bi].key) ?? 0);
+  };
+
+  // ── Text selection → evidence ────────────────────────────────────────────
+  function offsetIn(el, node, offset) {
+    const r = document.createRange();
+    r.setStart(el, 0);
+    r.setEnd(node, offset);
+    return r.toString().length;
+  }
+
+  // Split the current selection into one {message_number, start, end} per user message it touches.
+  function selectionSpans() {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return [];
+    const range = sel.getRangeAt(0);
+    const spans = [];
+    for (const el of document.querySelectorAll("#messages .msg-text[data-num]")) {
+      if (!range.intersectsNode(el)) continue;
+      const text = el.textContent;
+      let start = el.contains(range.startContainer) ? offsetIn(el, range.startContainer, range.startOffset) : 0;
+      let end = el.contains(range.endContainer) ? offsetIn(el, range.endContainer, range.endOffset) : text.length;
+      while (start < end && /\s/.test(text[start])) start++;
+      while (end > start && /\s/.test(text[end - 1])) end--;
+      if (end > start) spans.push({ message_number: +el.dataset.num, start, end });
+    }
+    return spans;
+  }
+
+  function mergeSpans(existing, added, textOf) {
+    const byMsg = {};
+    for (const s of [...existing, ...added]) (byMsg[s.message_number] ||= []).push({ ...s });
+    const out = [];
+    for (const [num, list] of Object.entries(byMsg)) {
+      list.sort((a, b) => a.start - b.start);
+      const merged = [];
+      for (const s of list) {
+        const last = merged[merged.length - 1];
+        if (last && s.start <= last.end) last.end = Math.max(last.end, s.end);
+        else merged.push({ message_number: +num, start: s.start, end: s.end });
+      }
+      for (const s of merged) out.push({ ...s, text: textOf(+num).slice(s.start, s.end) });
+    }
+    return out.sort((a, b) => a.message_number - b.message_number || a.start - b.start);
+  }
+
+  function addSelection() {
+    const spans = selectionSpans();
+    if (!spans.length) { toast("Select text in a user message first"); return; }
+    const b = beh(), c = conv();
+    const l = getLabel(b.key, c.id);
+    const textOf = (num) => c.messages.find((m) => m.number === num).text;
+    const evidence = mergeSpans(l?.evidence || [], spans, textOf);
+    absentArmed = false;
+    setLabel(b.key, c.id, { present: true, evidence });
+    window.getSelection().removeAllRanges();
+    hideSelPop();
+    renderSide(); renderConversation();
+  }
+
+  function hideSelPop() { $("sel-pop").hidden = true; }
+  function updateSelPop() {
+    if ($("labeling").hidden) return hideSelPop();
+    const spans = selectionSpans();
+    if (!spans.length) return hideSelPop();
+    const rect = window.getSelection().getRangeAt(0).getBoundingClientRect();
+    const pop = $("sel-pop");
+    pop.hidden = false;
+    const top = rect.top - 44 < 56 ? rect.bottom + 8 : rect.top - 44;
+    pop.style.top = `${top}px`;
+    pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 240, rect.left + rect.width / 2 - 110))}px`;
+  }
+  document.addEventListener("mouseup", (e) => { if (!e.target.closest?.("#sel-pop")) setTimeout(updateSelPop, 0); });
+  document.addEventListener("keyup", (e) => { if (e.shiftKey) updateSelPop(); });
+  $("main").addEventListener("scroll", hideSelPop);
+  $("sel-pop").addEventListener("mousedown", (e) => e.preventDefault()); // keep the selection alive
+  $("sel-add").onclick = addSelection;
+
+  // ── Keyboard ─────────────────────────────────────────────────────────────
+  document.addEventListener("keydown", (e) => {
+    if ($("labeling").hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.("input, select, textarea")) return;
+    const k = e.key.toLowerCase();
+    if (k === "e") addSelection();
+    else if (k === "p") markPresent();
+    else if (k === "a") markAbsent();
+    else if (k === "u") clearDecision();
+    else if (k === "n") $("next-unlabeled-btn").click();
+    else if (e.key === "ArrowRight") $("next-btn").click();
+    else if (e.key === "ArrowLeft") $("prev-btn").click();
+    else return;
+    e.preventDefault();
+  });
+
+  // ── Boot ─────────────────────────────────────────────────────────────────
+  (async () => {
+    try {
+      DATA = await (await fetch("/api/data")).json();
+    } catch (e) {
+      document.body.innerHTML = "<p style='padding:24px'>Could not load data. Start the server with <code>python3 labeling_app.py</code> and open the URL it prints.</p>";
+      return;
+    }
+    const last = LS.get("eng-annotator");
+    const names = await (await fetch("/api/annotators")).json();
+    if (last && names.includes(last)) login(last); else showLogin();
+  })();
+})();
+</script>
+</body>
+</html>
